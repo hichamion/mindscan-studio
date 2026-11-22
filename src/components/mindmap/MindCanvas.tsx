@@ -66,7 +66,7 @@ export function MindCanvas({ getData, dark, rtl, ...events }: Props) {
     void mind.init(initData).then(() => {
       if (!alive) return
       mind.scaleFit()
-      if (mind.scaleVal < 0.7) mind.scale(0.7)
+      if (mind.scaleVal < 0.7 && mind.container.offsetWidth > 700) mind.scale(0.7)
       mind.toCenter()
       ev.current.onReady(mind)
     })

@@ -9,6 +9,11 @@ const TOOL_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>> = {
   organize: lazy(() => import('./organize/OrganizeTool')),
   merge: lazy(() => import('./organize/MergeTool')),
   split: lazy(() => import('./organize/SplitTool')),
+  img2pdf: lazy(() => import('./convert/ImagesToPdf')),
+  pdf2img: lazy(() => import('./convert/PdfToImages')),
+  pdf2word: lazy(() => import('./convert/PdfToWord')),
+  word2pdf: lazy(() => import('./convert/DocToPdf')),
+  compress: lazy(() => import('./optimize/CompressTool')),
 }
 
 export default function PdfHub({ tool }: { tool?: string }) {

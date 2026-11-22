@@ -1,0 +1,81 @@
+# MindScan Studio
+
+A private, browser-only workspace that combines:
+
+1. **Mind Map Studio** – infinite canvas, keyboard-first editing, node styling, notes, links,
+   icons and tags, focus mode, presentation mode, AI generation with Google Gemini, and clean
+   exports to PNG, SVG, PDF, Markdown and JSON.
+2. **Scanner & PDF Toolkit** – camera document scanner with automatic edge detection and
+   perspective correction, PDF editor (Arabic/English text, pen, highlighter, shapes, real
+   redaction, images and signatures), page organizer, merge, split, Images ⇄ PDF,
+   PDF → Word/Text with Arabic + English OCR, Word/Markdown/HTML → PDF and PDF compression.
+
+Everything runs **100% client-side**. Files never leave the device. The UI is fully bilingual
+(Arabic RTL / English LTR) with light and dark themes.
+
+## Quick start
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # production build in dist/
+npm run preview    # serve the production build
+```
+
+`npm run dev` / `npm run build` first run `scripts/copy-assets.mjs`, which copies the PDF.js
+fonts/CMaps and the Tesseract.js worker, WebAssembly engine and Arabic + English language data
+into `public/`, so OCR and Arabic PDFs work without any CDN.
+
+The build output in `dist/` is a static site (relative paths, hash routing) that can be hosted
+for free on GitHub Pages, Netlify, Vercel, Cloudflare Pages or Firebase Hosting.
+
+## AI (Gemini)
+
+Open **Settings → AI**, paste a free API key from
+[Google AI Studio](https://aistudio.google.com/app/apikey) and pick a model (default
+`gemini-2.5-flash`). The key is stored only in the browser's `localStorage` and requests go
+directly from the browser to Google. Responses are constrained with a JSON schema that mirrors
+Mind Elixir's node tree.
+
+## Cloud sync (optional Firebase)
+
+Without configuration the app runs in **Local Mode** (IndexedDB + JSON backup/restore).
+To enable Google sign-in and sync of mind maps (JSON only, never PDFs or images):
+
+1. Create a Firebase project and a Web app; enable **Authentication → Google** and **Firestore**.
+2. `cp .env.example .env` and fill in the `VITE_FIREBASE_*` values.
+3. Deploy the included `firestore.rules` (each user can only access `users/{uid}/maps`).
+4. Add your hosting domain to **Authentication → Settings → Authorized domains**.
+
+## Project structure
+
+```
+src/
+  components/
+    layout/        Navbar, logo
+    ui/            Modal, Dropzone, Progress, Toasts, Segmented, Slider
+    mindmap/       MindMapStudio, MindCanvas (Mind Elixir), NodeInspector, AiModal,
+                   Presenter, exporters, model (Markdown import/export)
+    pdf/           PdfHub + tools: scanner/, editor/, organize/, convert/, optimize/
+  services/        gemini.ts, firebase.ts, storage.ts (IndexedDB), pdf.ts (PDF.js), ocr.ts
+  lib/             imaging (perspective warp, filters, edge detection), pdfBuild, pdfOps,
+                   docxBuild, zip, utils
+  i18n/            en.ts, ar.ts, provider (language + direction)
+  store/           app (theme, toasts), cloud (auth/sync), route (hash router)
+```
+
+## Notes and limits
+
+- **Compression**: lossy levels re-encode each page as an optimized JPEG (text becomes
+  non-selectable); the lossless level only restructures the file.
+- **Redaction**: by default, pages with redaction boxes are flattened to images so the hidden
+  content is really removed.
+- **Word/Markdown/HTML → PDF**: "Download PDF" produces high-resolution page images (exact
+  Arabic shaping); "Print" uses the browser's Save as PDF for selectable text.
+- **Password-protected PDFs** can be opened by the render-based tools (to images, to Word,
+  compress) after entering the password; editing tools need an unprotected file.
+- Camera scanning requires HTTPS (or `localhost`).
+
+## Credits
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the **Settings → About** page.

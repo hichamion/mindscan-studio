@@ -7,17 +7,11 @@ import { Progress } from '@/components/ui/Progress'
 import { Segmented } from '@/components/ui/Segmented'
 import { assemblePdf, parseRanges } from '@/lib/pdfOps'
 import { baseName, downloadBlob, errorMessage, formatBytes } from '@/lib/utils'
+import { zipFiles } from '@/lib/zip'
 import { openPdfFile, type OpenedPdf } from '../openPdf'
 import { ResultCard, type ResultFile } from '../shared'
 
 type Mode = 'ranges' | 'every' | 'all'
-
-export async function zipFiles(files: ResultFile[], name: string): Promise<ResultFile> {
-  const { default: JSZip } = await import('jszip')
-  const zip = new JSZip()
-  for (const f of files) zip.file(f.name, f.blob)
-  return { name: `${name}.zip`, blob: await zip.generateAsync({ type: 'blob', compression: 'STORE' }) }
-}
 
 export default function SplitTool() {
   const { t, lang } = useI18n()

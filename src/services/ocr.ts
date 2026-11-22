@@ -1,7 +1,7 @@
 /**
- * Tesseract.js OCR (runs in a Web Worker in the browser). The engine and the
- * trained language data (Arabic + English) are fetched once from the public
- * CDN that Tesseract.js uses by default and then cached by the browser.
+ * Tesseract.js OCR (runs in a Web Worker in the browser). The worker, the
+ * WebAssembly engine and the Arabic + English trained data are self-hosted
+ * under /tesseract (copied by scripts/copy-assets.mjs), so no CDN is needed.
  */
 import type { Worker } from 'tesseract.js'
 
@@ -13,7 +13,12 @@ async function getWorker(lang: OcrLang): Promise<Worker> {
   if (current && current.lang === lang) return current.worker
   if (current) { const old = current.worker; current = null; void old.then((w) => w.terminate()).catch(() => {}) }
   const { createWorker } = await import('tesseract.js')
+  const base = new URL('tesseract/', document.baseURI).href
   const worker = createWorker(lang, 1, {
+    workerPath: `${base}worker.min.js`,
+    corePath: `${base}core`,
+    langPath: `${base}lang`,
+    workerBlobURL: false,
     logger: (m: { status: string; progress: number }) => progressCb?.(m.progress, m.status),
   })
   current = { lang, worker }
