@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import { Check, Cloud, Database, Download, ExternalLink, KeyRound, Loader2, Upload } from 'lucide-react'
+import { Check, RefreshCw, Cloud, Database, Download, ExternalLink, KeyRound, Loader2, Upload } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { useApp } from '@/store/app'
 import { useCloud } from '@/store/cloud'
-import { GEMINI_MODELS, getGeminiKey, getGeminiModel, setGeminiKey, setGeminiModel, testGeminiKey } from '@/services/gemini'
+import { DEFAULT_GEMINI_MODEL, GEMINI_MODELS, getGeminiKey, getGeminiModel, listGeminiModels, setGeminiKey, setGeminiModel, testGeminiKey } from '@/services/gemini'
 import { exportBackup, importBackup } from '@/services/storage'
 import { downloadBlob, errorMessage } from '@/lib/utils'
 
@@ -30,16 +30,25 @@ export default function Settings() {
   const [key, setKey] = useState(getGeminiKey)
   const [model, setModel] = useState(getGeminiModel)
   const [testing, setTesting] = useState(false)
+  const [models, setModels] = useState<string[]>(GEMINI_MODELS)
+  const [loadingModels, setLoadingModels] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
+  const loadModels = async () => {
+    setLoadingModels(true)
+    try {
+      const list = await listGeminiModels(key.trim())
+      if (list.length) { setModels(list); toast(t('settings.ai.modelsLoaded', { n: list.length }), 'success') }
+    } catch (e) { toast(t('common.error', { msg: errorMessage(e) }), 'error') } finally { setLoadingModels(false) }
+  }
   const save = () => {
     setGeminiKey(key)
-    setGeminiModel(model)
+    setGeminiModel(model.trim() || DEFAULT_GEMINI_MODEL)
     toast(key.trim() ? t('settings.ai.saved') : t('settings.ai.removed'), 'success')
   }
   const test = async () => {
     setTesting(true)
-    try { await testGeminiKey(key.trim()); toast(t('settings.ai.ok'), 'success') } catch (e) { toast(t('common.error', { msg: errorMessage(e) }), 'error') } finally { setTesting(false) }
+    try { setGeminiModel(model.trim() || DEFAULT_GEMINI_MODEL); await testGeminiKey(key.trim()); setModel(getGeminiModel()); toast(t('settings.ai.ok'), 'success') } catch (e) { toast(t('common.error', { msg: errorMessage(e) }), 'error') } finally { setTesting(false) }
   }
   const doExport = async () => {
     const b = await exportBackup()
@@ -63,14 +72,19 @@ export default function Settings() {
           {t('settings.ai.desc')}{' '}
           <a className="inline-flex items-center gap-1 text-brand-600 underline dark:text-brand-300" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer">Google AI Studio <ExternalLink size={12} /></a>
         </p>
-        <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
+        <div className="grid gap-3 sm:grid-cols-[1fr_260px]">
           <label><span className="label">{t('settings.ai.key')}</span><input className="input font-mono" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza…" dir="ltr" /></label>
           <label><span className="label">{t('settings.ai.model')}</span>
-            <select className="input" value={model} onChange={(e) => setModel(e.target.value)} dir="ltr">
-              {GEMINI_MODELS.map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
+            <div className="flex gap-1">
+              <input className="input font-mono" list="gemini-models" value={model} onChange={(e) => setModel(e.target.value)} placeholder={DEFAULT_GEMINI_MODEL} dir="ltr" />
+              <button type="button" className="btn-icon btn-outline shrink-0" title={t('settings.ai.loadModels')} disabled={!key.trim() || loadingModels} onClick={() => void loadModels()}>
+                {loadingModels ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
+              </button>
+            </div>
+            <datalist id="gemini-models">{models.map((m) => <option key={m} value={m} />)}</datalist>
           </label>
         </div>
+        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{t('settings.ai.modelHint')}</p>
         <div className="mt-3 flex gap-2">
           <button className="btn-primary" onClick={save}><Check size={16} />{t('common.save')}</button>
           <button className="btn-outline" onClick={test} disabled={!key.trim() || testing}>{testing && <Loader2 size={16} className="animate-spin" />}{t('settings.ai.test')}</button>

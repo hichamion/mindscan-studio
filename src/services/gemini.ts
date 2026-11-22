@@ -7,12 +7,16 @@
 import { generateUUID, type NodeObj } from 'mind-elixir'
 import { prefs } from './storage'
 
-export const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'] as const
+/** Suggested models; the Settings page can also load the live list for the user's key. */
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash'
+export const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.8-pro', 'gemini-2.5-flash', 'gemini-2.5-pro']
+/** Tried in order when the selected model is retired or unavailable for this key. */
+const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.8-pro', 'gemini-pro-latest']
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
 
 export function getGeminiKey() { return prefs.get('gemini.key') ?? '' }
 export function setGeminiKey(k: string | null) { prefs.set('gemini.key', k?.trim() || null) }
-export function getGeminiModel() { return prefs.get('gemini.model') || 'gemini-2.5-flash' }
+export function getGeminiModel() { return prefs.get('gemini.model') || DEFAULT_GEMINI_MODEL }
 export function setGeminiModel(m: string) { prefs.set('gemini.model', m) }
 
 export interface AiNode { topic: string; note?: string; children?: AiNode[] }
@@ -31,9 +35,12 @@ export class GeminiError extends Error {
   constructor(message: string, public code: 'nokey' | 'http' | 'parse' | 'blocked') { super(message) }
 }
 
-async function callGemini(prompt: string, schema: Record<string, unknown>, signal?: AbortSignal, key = getGeminiKey()): Promise<unknown> {
-  if (!key) throw new GeminiError('Missing Gemini API key', 'nokey')
-  const res = await fetch(`${ENDPOINT}/${getGeminiModel()}:generateContent`, {
+class ModelUnavailable extends Error {
+  constructor(message: string, public suggested?: string) { super(message) }
+}
+
+async function requestOnce(model: string, prompt: string, schema: Record<string, unknown>, key: string, signal?: AbortSignal): Promise<unknown> {
+  const res = await fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     signal,
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
@@ -45,6 +52,10 @@ async function callGemini(prompt: string, schema: Record<string, unknown>, signa
   const body = await res.json().catch(() => ({}))
   if (!res.ok) {
     const msg = (body as { error?: { message?: string } })?.error?.message || `HTTP ${res.status}`
+    if (res.status === 404 || /no longer available|not found|is not supported|deprecated|retired/i.test(msg)) {
+      const suggested = msg.match(/models\/(gemini[\w.-]+)/g)?.map((m) => m.slice(7)).find((m) => m !== model)
+      throw new ModelUnavailable(msg, suggested)
+    }
     throw new GeminiError(msg, 'http')
   }
   const cand = (body as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[] }).candidates?.[0]
@@ -57,6 +68,51 @@ async function callGemini(prompt: string, schema: Record<string, unknown>, signa
     if (m) return JSON.parse(m[0])
     throw new GeminiError('The model returned invalid JSON', 'parse')
   }
+}
+
+/**
+ * Calls the selected model. If Google reports it as retired/unavailable, switches
+ * automatically to the model Google suggests (or the next fallback) and remembers it.
+ */
+async function callGemini(prompt: string, schema: Record<string, unknown>, signal?: AbortSignal, key = getGeminiKey()): Promise<unknown> {
+  if (!key) throw new GeminiError('Missing Gemini API key', 'nokey')
+  const tried = new Set<string>()
+  let model = getGeminiModel()
+  let lastErr: unknown
+  for (let i = 0; i < 5; i++) {
+    tried.add(model)
+    try {
+      const out = await requestOnce(model, prompt, schema, key, signal)
+      if (model !== getGeminiModel()) setGeminiModel(model)
+      return out
+    } catch (e) {
+      if (!(e instanceof ModelUnavailable)) throw e
+      lastErr = e
+      const next = [e.suggested, ...FALLBACK_MODELS].find((m): m is string => !!m && !tried.has(m))
+      if (!next) break
+      model = next
+    }
+  }
+  throw new GeminiError((lastErr as Error)?.message ?? 'No available Gemini model', 'http')
+}
+
+/** Lists models available to this key that support generateContent. */
+export async function listGeminiModels(key = getGeminiKey()): Promise<string[]> {
+  if (!key) throw new GeminiError('Missing Gemini API key', 'nokey')
+  const out: string[] = []
+  let pageToken = ''
+  for (let i = 0; i < 5; i++) {
+    const res = await fetch(`${ENDPOINT}?pageSize=200${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`, { headers: { 'x-goog-api-key': key } })
+    const body = (await res.json().catch(() => ({}))) as { models?: { name: string; supportedGenerationMethods?: string[] }[]; nextPageToken?: string; error?: { message?: string } }
+    if (!res.ok) throw new GeminiError(body.error?.message || `HTTP ${res.status}`, 'http')
+    for (const m of body.models ?? []) {
+      const id = m.name.replace(/^models\//, '')
+      if (m.supportedGenerationMethods?.includes('generateContent') && /^gemini/.test(id)) out.push(id)
+    }
+    if (!body.nextPageToken) break
+    pageToken = body.nextPageToken
+  }
+  return out.sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
 }
 
 const langLine = (lang: 'ar' | 'en') =>

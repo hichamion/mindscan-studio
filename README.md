@@ -47,7 +47,7 @@ If the project was created as a **Worker** (Workers & Pages → Create → Impor
 
 Open **Settings → AI**, paste a free API key from
 [Google AI Studio](https://aistudio.google.com/app/apikey) and pick a model (default
-`gemini-2.5-flash`). The key is stored only in the browser's `localStorage` and requests go
+`gemini-3.8-flash`, with automatic fallback when a model is retired). The key is stored only in the browser's `localStorage` and requests go
 directly from the browser to Google. Responses are constrained with a JSON schema that mirrors
 Mind Elixir's node tree.
 

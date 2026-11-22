@@ -340,6 +340,10 @@ export const en = {
   'cmp.note': "Lossy levels re-encode every page as an optimized image (text becomes non-selectable). Lossless only restructures the file.",
   'cmp.run': "Compress",
   'cmp.bigger': "The result is not smaller than the original. Try a stronger level, or keep the original.",
+
+  'settings.ai.loadModels': "Load the models available for your key",
+  'settings.ai.modelsLoaded': "{n} models available for your key",
+  'settings.ai.modelHint': "If Google retires a model, the app switches automatically to the newer one Google recommends and remembers it.",
 } as const
 
 export type DictKey = keyof typeof en
