@@ -3,8 +3,9 @@ import { ArrowLeft, Loader2 } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { PDF_TOOLS } from './tools'
 
-const TOOL_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>> = {}
-void lazy
+const TOOL_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>> = {
+  scan: lazy(() => import('./scanner/ScannerTool')),
+}
 
 export default function PdfHub({ tool }: { tool?: string }) {
   const { t, dir } = useI18n()
