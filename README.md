@@ -38,6 +38,9 @@ for free on GitHub Pages, Netlify, Vercel, Cloudflare Pages or Firebase Hosting.
    to enable cloud sync, then redeploy.
 4. Every push to `main` deploys automatically. The site is served over HTTPS, which the camera scanner requires.
 
+If the project was created as a **Worker** (Workers & Pages → Create → Import a repository), use build command
+`npm run build` and deploy command `npx wrangler deploy`; `wrangler.jsonc` serves `dist/` as static assets.
+
 `public/_headers` sets caching for the hashed assets and the OCR/PDF.js data, plus basic security headers.
 
 ## AI (Gemini)
