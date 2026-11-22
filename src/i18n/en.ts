@@ -344,6 +344,9 @@ export const en = {
   'settings.ai.loadModels': "Load the models available for your key",
   'settings.ai.modelsLoaded': "{n} models available for your key",
   'settings.ai.modelHint': "If Google retires a model, the app switches automatically to the newer one Google recommends and remembers it.",
+
+  'mm.ai.busy': "Google's Gemini servers are very busy right now. I retried several times and tried other models. Please try again in a minute.",
+  'mm.ai.generatingLong': "Gemini is busy, retrying…",
 } as const
 
 export type DictKey = keyof typeof en

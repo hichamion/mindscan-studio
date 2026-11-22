@@ -11,7 +11,7 @@ import { prefs } from './storage'
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash'
 export const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.8-pro', 'gemini-2.5-flash', 'gemini-2.5-pro']
 /** Tried in order when the selected model is retired or unavailable for this key. */
-const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.8-pro', 'gemini-pro-latest']
+const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.8-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-3.8-pro', 'gemini-pro-latest']
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
 
 export function getGeminiKey() { return prefs.get('gemini.key') ?? '' }
@@ -32,12 +32,19 @@ function nodeSchema(depth: number): Record<string, unknown> {
 }
 
 export class GeminiError extends Error {
-  constructor(message: string, public code: 'nokey' | 'http' | 'parse' | 'blocked') { super(message) }
+  constructor(message: string, public code: 'nokey' | 'http' | 'parse' | 'blocked' | 'busy') { super(message) }
 }
 
 class ModelUnavailable extends Error {
   constructor(message: string, public suggested?: string) { super(message) }
 }
+/** Temporary overload (503 / 429 / "high demand"): retry later or use another model. */
+class ModelBusy extends Error {}
+
+const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((res, rej) => {
+  const t = setTimeout(res, ms)
+  signal?.addEventListener('abort', () => { clearTimeout(t); rej(new DOMException('Aborted', 'AbortError')) }, { once: true })
+})
 
 async function requestOnce(model: string, prompt: string, schema: Record<string, unknown>, key: string, signal?: AbortSignal): Promise<unknown> {
   const res = await fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
@@ -52,6 +59,9 @@ async function requestOnce(model: string, prompt: string, schema: Record<string,
   const body = await res.json().catch(() => ({}))
   if (!res.ok) {
     const msg = (body as { error?: { message?: string } })?.error?.message || `HTTP ${res.status}`
+    if (res.status === 429 || res.status >= 500 || /high demand|overloaded|try again later|unavailable|resource.?exhausted|rate limit/i.test(msg) && !/no longer available/i.test(msg)) {
+      throw new ModelBusy(msg)
+    }
     if (res.status === 404 || /no longer available|not found|is not supported|deprecated|retired/i.test(msg)) {
       const suggested = msg.match(/models\/(gemini[\w.-]+)/g)?.map((m) => m.slice(7)).find((m) => m !== model)
       throw new ModelUnavailable(msg, suggested)
@@ -77,22 +87,43 @@ async function requestOnce(model: string, prompt: string, schema: Record<string,
 async function callGemini(prompt: string, schema: Record<string, unknown>, signal?: AbortSignal, key = getGeminiKey()): Promise<unknown> {
   if (!key) throw new GeminiError('Missing Gemini API key', 'nokey')
   const tried = new Set<string>()
-  let model = getGeminiModel()
+  const preferred = getGeminiModel()
+  let model = preferred
   let lastErr: unknown
-  for (let i = 0; i < 5; i++) {
+  let busy = false
+  for (let hop = 0; hop < 5; hop++) {
     tried.add(model)
-    try {
-      const out = await requestOnce(model, prompt, schema, key, signal)
-      if (model !== getGeminiModel()) setGeminiModel(model)
-      return out
-    } catch (e) {
-      if (!(e instanceof ModelUnavailable)) throw e
-      lastErr = e
-      const next = [e.suggested, ...FALLBACK_MODELS].find((m): m is string => !!m && !tried.has(m))
+    // when overloaded: 3 attempts on the chosen model, 2 on each fallback, with growing pauses
+    const maxAttempts = hop === 0 ? 3 : 2
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        const out = await requestOnce(model, prompt, schema, key, signal)
+        // remember a replacement only when the preferred model is retired, not when it was just busy
+        if (model !== preferred && !busy) setGeminiModel(model)
+        return out
+      } catch (e) {
+        lastErr = e
+        if (e instanceof ModelBusy) {
+          busy = true
+          if (attempt < maxAttempts - 1) { await sleep(1500 * 2 ** attempt + Math.random() * 500, signal); continue }
+          break
+        }
+        if (e instanceof ModelUnavailable) {
+          const next = [e.suggested, ...FALLBACK_MODELS].find((m): m is string => !!m && !tried.has(m))
+          if (!next) throw new GeminiError(e.message, 'http')
+          model = next
+          break
+        }
+        throw e
+      }
+    }
+    if (lastErr instanceof ModelBusy) {
+      const next = FALLBACK_MODELS.find((m) => !tried.has(m))
       if (!next) break
       model = next
     }
   }
+  if (busy) throw new GeminiError((lastErr as Error)?.message ?? 'busy', 'busy')
   throw new GeminiError((lastErr as Error)?.message ?? 'No available Gemini model', 'http')
 }
 

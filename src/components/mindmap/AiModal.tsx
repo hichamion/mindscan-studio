@@ -6,7 +6,7 @@ import { Segmented } from '@/components/ui/Segmented'
 import { Slider } from '@/components/ui/Slider'
 import { useI18n } from '@/i18n'
 import { useApp } from '@/store/app'
-import { expandNode, generateMap, getGeminiKey } from '@/services/gemini'
+import { expandNode, GeminiError, generateMap, getGeminiKey } from '@/services/gemini'
 import { errorMessage } from '@/lib/utils'
 import { hasArabic, nodePath } from './model'
 
@@ -55,7 +55,9 @@ export function AiModal(props: GenProps | ExpProps) {
       }
       props.onClose()
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') toast(t('common.error', { msg: errorMessage(e) }), 'error')
+      if ((e as Error).name === 'AbortError') return
+      if (e instanceof GeminiError && e.code === 'busy') toast(t('mm.ai.busy'), 'error')
+      else toast(t('common.error', { msg: errorMessage(e) }), 'error')
     } finally {
       setBusy(false)
     }

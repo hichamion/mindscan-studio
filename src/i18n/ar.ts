@@ -341,4 +341,7 @@ export const ar: Record<DictKey, string> = {
   'settings.ai.loadModels': "تحميل النماذج المتاحة لمفتاحك",
   'settings.ai.modelsLoaded': "{n} نموذجاً متاحاً لمفتاحك",
   'settings.ai.modelHint': "إذا أوقفت Google نموذجاً ما، ينتقل التطبيق تلقائياً إلى النموذج الأحدث الذي توصي به ويحفظه.",
+
+  'mm.ai.busy': "خوادم Gemini لدى Google مزدحمة جداً الآن. أعدتُ المحاولة عدة مرات وجرّبت نماذج أخرى. حاول مجدداً بعد دقيقة.",
+  'mm.ai.generatingLong': "Gemini مزدحم، جارٍ إعادة المحاولة…",
 }
