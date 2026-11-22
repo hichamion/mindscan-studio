@@ -6,6 +6,9 @@ import { PDF_TOOLS } from './tools'
 const TOOL_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>> = {
   scan: lazy(() => import('./scanner/ScannerTool')),
   edit: lazy(() => import('./editor/EditorTool')),
+  organize: lazy(() => import('./organize/OrganizeTool')),
+  merge: lazy(() => import('./organize/MergeTool')),
+  split: lazy(() => import('./organize/SplitTool')),
 }
 
 export default function PdfHub({ tool }: { tool?: string }) {
