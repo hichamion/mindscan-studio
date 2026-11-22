@@ -252,6 +252,28 @@ export const en = {
   'scan.pages': "Pages",
   'scan.applyAll': "Apply filter to all pages",
   'scan.save': "Save as PDF",
+
+  'ed.tool.select': "Select & move",
+  'ed.tool.text': "Text",
+  'ed.tool.pen': "Pen",
+  'ed.tool.highlight': "Highlighter",
+  'ed.tool.rect': "Rectangle",
+  'ed.tool.arrow': "Arrow",
+  'ed.tool.redact': "Redact (black box)",
+  'ed.tool.image': "Image",
+  'ed.signature': "Signature",
+  'ed.uploadImage': "Upload image",
+  'ed.useSignature': "Use signature",
+  'ed.signHint': "Draw with your mouse, finger or stylus.",
+  'ed.placeHint': "Click on a page to place it.",
+  'ed.textHint': "Click on a page to type. Arabic and English are supported.",
+  'ed.textPh': "Type here…",
+  'ed.save': "Save PDF",
+  'ed.flatten': "Permanently remove content under redaction boxes (turns those pages into images)",
+  'ed.deleteSel': "Delete selected",
+  'ed.fontSize': "Font size",
+  'ed.empty': "Open a PDF to annotate, highlight, redact and sign it.",
+  'ed.annCount': "{n} edit(s)",
 } as const
 
 export type DictKey = keyof typeof en
