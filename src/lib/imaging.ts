@@ -269,3 +269,47 @@ export function processScan(src: HTMLCanvasElement, q: Quad, adj: Adjust, rotati
   const warped = warpPerspective(src, q, w, h)
   return rotateCanvas(applyFilter(warped, adj), rotation)
 }
+
+/**
+ * Prepares a photo or scan for OCR: upscales small images, converts to gray,
+ * removes uneven lighting and shadows (divide by local paper brightness) and
+ * stretches contrast. Keeps the image unbinarised so Tesseract can still
+ * choose its own threshold.
+ */
+export function enhanceForOcr(src: HTMLCanvasElement): HTMLCanvasElement {
+  const long = Math.max(src.width, src.height)
+  const k = long < 1800 ? Math.min(2.5, 2200 / long) : long > 4000 ? 4000 / long : 1
+  const w = Math.round(src.width * k), h = Math.round(src.height * k)
+  const out = makeCanvas(w, h)
+  const ctx = out.getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(src, 0, 0, w, h)
+  const img = ctx.getImageData(0, 0, w, h)
+  const d = img.data
+  const n = w * h
+  const gray = new Float32Array(n)
+  for (let i = 0; i < n; i++) gray[i] = lum(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])
+  const I = integral(gray, w, h)
+  const R = Math.max(15, Math.round(Math.max(w, h) / 30))
+  const norm = new Float32Array(n)
+  const hist = new Uint32Array(256)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x
+    const bg = Math.max(boxMean(I, w, h, x, y, R), 1)
+    const v = Math.min(255, (gray[i] / bg) * 240)
+    norm[i] = v
+    hist[v | 0]++
+  }
+  // contrast stretch between the 1st and 99th percentile
+  let lo = 0, hi = 255, acc = 0
+  for (let t = 0; t < 256; t++) { acc += hist[t]; if (acc >= n * 0.01) { lo = t; break } }
+  acc = 0
+  for (let t = 255; t >= 0; t--) { acc += hist[t]; if (acc >= n * 0.01) { hi = t; break } }
+  const span = Math.max(20, hi - lo)
+  for (let i = 0; i < n; i++) {
+    const v = Math.max(0, Math.min(255, ((norm[i] - lo) / span) * 255))
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v
+  }
+  ctx.putImageData(img, 0, 0)
+  return out
+}

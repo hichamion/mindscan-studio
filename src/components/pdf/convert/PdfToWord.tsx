@@ -44,7 +44,7 @@ export default function PdfToWord() {
         const meaningful = text.replace(/\s/g, '').length
         if (mode === 'always' || (mode === 'auto' && meaningful < 3)) {
           const canvas = await renderPage(page, { scale: 2.5 })
-          text = await ocrImage(canvas, ocrLang, (p, status) => setBusy({ v: (i - 1 + p) / n, label: t('p2w.ocring', { i, n, status }) }))
+          text = await ocrImage(canvas, ocrLang, (p, status) => setBusy({ v: (i - 1 + p) / n, label: t('p2w.ocring', { i, n, status }) }), true)
           canvas.width = canvas.height = 0
           src = 'ocr'
         }

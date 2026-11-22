@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import MindElixir, { type MindElixirData, type NodeObj } from 'mind-elixir'
 import { ar as arLocale, en as enLocale } from 'mind-elixir/i18n'
 import 'mind-elixir/style.css'
-import { DARK_THEME, LIGHT_THEME } from './theme'
+import { buildTheme, type MapThemeId } from './theme'
 import { cleanData } from './model'
 
 export interface CanvasEvents {
@@ -20,6 +20,8 @@ interface Props extends CanvasEvents {
   getData: () => MindElixirData
   dark: boolean
   rtl: boolean
+  themeId?: MapThemeId
+  readOnly?: boolean
 }
 
 /** Snapshot of the full document, even while in focus mode. */
@@ -32,7 +34,7 @@ export function getFullData(mind: MindElixir): MindElixirData {
   return cleanData(d)
 }
 
-export function MindCanvas({ getData, dark, rtl, ...events }: Props) {
+export function MindCanvas({ getData, dark, rtl, themeId, readOnly, ...events }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const mindRef = useRef<MindElixir | null>(null)
   const ev = useRef(events)
@@ -41,28 +43,29 @@ export function MindCanvas({ getData, dark, rtl, ...events }: Props) {
   useEffect(() => {
     if (!el.current) return
     const data = getData()
+    const theme = buildTheme(themeId, dark)
     const mind = new MindElixir({
       el: el.current,
       direction: data.direction ?? MindElixir.SIDE,
       rtl,
-      editable: true,
+      editable: !readOnly,
       toolBar: false,
-      keypress: true,
-      allowUndo: true,
-      contextMenu: {
+      keypress: !readOnly,
+      allowUndo: !readOnly,
+      contextMenu: readOnly ? false : {
         focus: true,
         link: true,
         locale: rtl ? arLocale : enLocale,
         extend: [{ name: `✨ ${ev.current.aiLabel}`, onclick: () => ev.current.onAiExpand() }],
       },
-      theme: dark ? DARK_THEME : LIGHT_THEME,
+      theme,
       scaleMin: 0.15,
       scaleMax: 3,
       newTopicName: rtl ? 'فكرة جديدة' : 'New idea',
     })
     mindRef.current = mind
     let alive = true
-    const initData: MindElixirData = { ...cleanData(data), theme: dark ? DARK_THEME : LIGHT_THEME }
+    const initData: MindElixirData = { ...cleanData(data), theme }
     void mind.init(initData).then(() => {
       if (!alive) return
       mind.scaleFit()
@@ -94,8 +97,9 @@ export function MindCanvas({ getData, dark, rtl, ...events }: Props) {
 
   useEffect(() => {
     const mind = mindRef.current
-    if (mind?.theme && mind.theme.name !== (dark ? DARK_THEME : LIGHT_THEME).name) mind.changeTheme(dark ? DARK_THEME : LIGHT_THEME)
-  }, [dark])
+    const theme = buildTheme(themeId, dark)
+    if (mind?.theme && mind.theme.name !== theme.name) mind.changeTheme(theme)
+  }, [dark, themeId])
 
   return <div ref={el} className="mindscan-canvas h-full w-full" />
 }

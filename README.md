@@ -43,6 +43,28 @@ If the project was created as a **Worker** (Workers & Pages → Create → Impor
 
 `public/_headers` sets caching for the hashed assets and the OCR/PDF.js data, plus basic security headers.
 
+## Highlights added in this version
+
+- **Installable app (PWA)**: install from the browser or Settings; the app shell is cached by a
+  service worker so it opens offline. Settings → "App & offline" downloads the OCR language data
+  and PDF fonts (about 20 MB) so every tool works without internet.
+- **Mind maps without a key**: the generator offers three engines:
+  - *Without AI*: offline, rule-based. Outlines, bullets and Markdown map 1:1; prose becomes
+    one branch per section with its key sentences plus a key-terms branch. A bare topic gives
+    a thinking-framework outline. It reorganizes text, it does not invent new ideas.
+  - *Browser AI*: the browser's built-in on-device model (Chrome Prompt API) when available.
+  - *Gemini*: best quality, with your own free key.
+- **12 bilingual templates** (SWOT, project plan, meeting notes, lesson and book summaries,
+  decision making, problem solving, SMART goal, weekly planner, research plan…) and
+  **8 colour themes** per map.
+- **Read-only share links without a server**: the map is compressed into the part of the link
+  after `#`, which browsers never send to the server.
+- **Scanner**: live document outline in the camera, automatic capture when the page is steady
+  (and waits for the next page), and **searchable PDF** with an invisible OCR text layer
+  (Arabic + English).
+- **Better OCR on photos**: images are upscaled, de-shadowed and contrast-stretched before
+  recognition.
+
 ## AI (Gemini)
 
 Open **Settings → AI**, paste a free API key from

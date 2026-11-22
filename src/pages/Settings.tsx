@@ -1,11 +1,13 @@
-import { useRef, useState } from 'react'
-import { Check, RefreshCw, Cloud, Database, Download, ExternalLink, KeyRound, Loader2, Upload } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, RefreshCw, Smartphone, WifiOff, Cloud, Database, Download, ExternalLink, KeyRound, Loader2, Upload } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { useApp } from '@/store/app'
 import { useCloud } from '@/store/cloud'
 import { DEFAULT_GEMINI_MODEL, GEMINI_MODELS, getGeminiKey, getGeminiModel, listGeminiModels, setGeminiKey, setGeminiModel, testGeminiKey } from '@/services/gemini'
 import { exportBackup, importBackup } from '@/services/storage'
 import { downloadBlob, errorMessage } from '@/lib/utils'
+import { downloadOfflineTools, isIos, offlineToolsStatus, useInstall } from '@/services/pwa'
+import { Progress } from '@/components/ui/Progress'
 
 const CREDITS: { name: string; license: string; url: string; use: string }[] = [
   { name: 'Mind Elixir', license: 'MIT', url: 'https://github.com/SSShooter/mind-elixir-core', use: 'Mind map engine' },
@@ -33,6 +35,19 @@ export default function Settings() {
   const [models, setModels] = useState<string[]>(GEMINI_MODELS)
   const [loadingModels, setLoadingModels] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const pwa = useInstall()
+  const [offline, setOffline] = useState<{ have: number; total: number } | null>(null)
+  const [offlineBusy, setOfflineBusy] = useState<number | null>(null)
+  useEffect(() => { void navigator.serviceWorker?.ready.then(() => offlineToolsStatus()).then((s) => setOffline(s ?? null)).catch(() => {}) }, [])
+  const getOffline = async () => {
+    setOfflineBusy(0)
+    try {
+      const { failed } = await downloadOfflineTools((d, n) => setOfflineBusy(d / n))
+      setOffline(await offlineToolsStatus())
+      toast(failed ? t('pwa.offline.partial', { n: failed }) : t('pwa.offline.done'), failed ? 'error' : 'success')
+    } catch (e) { toast(t('common.error', { msg: errorMessage(e) }), 'error') } finally { setOfflineBusy(null) }
+  }
+  const offlineReady = !!offline && offline.total > 0 && offline.have >= offline.total
 
   const loadModels = async () => {
     setLoadingModels(true)
@@ -116,6 +131,29 @@ export default function Settings() {
           <button className="btn-outline" onClick={doExport}><Download size={16} />{t('settings.backup.export')}</button>
           <button className="btn-outline" onClick={() => fileRef.current?.click()}><Upload size={16} />{t('settings.backup.import')}</button>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { void doImport(e.target.files?.[0]); e.target.value = '' }} />
+        </div>
+      </section>
+
+      <section className="card p-5">
+        <h2 className="mb-1 flex items-center gap-2 font-semibold"><Smartphone size={18} className="text-brand-500" />{t('pwa.title')}</h2>
+        <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">{t('pwa.desc')}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {pwa.installed ? <span className="chip bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"><Check size={13} />{t('pwa.installed')}</span>
+            : pwa.canInstall ? <button className="btn-primary" onClick={() => void pwa.install()}><Download size={16} />{t('pwa.install')}</button>
+            : <p className="text-sm text-slate-600 dark:text-slate-300">{isIos() ? t('pwa.ios') : t('pwa.manual')}</p>}
+        </div>
+        <div className="mt-4 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
+          <div className="flex flex-wrap items-center gap-3">
+            <WifiOff size={18} className="text-brand-500" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">{t('pwa.offline.title')}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{offlineReady ? t('pwa.offline.ready') : t('pwa.offline.desc')}</p>
+            </div>
+            {offlineReady ? <span className="chip bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"><Check size={13} />{t('pwa.offline.readyChip')}</span>
+              : <button className="btn-outline" disabled={offlineBusy != null || !offline} onClick={() => void getOffline()}>{offlineBusy != null ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}{t('pwa.offline.get')}</button>}
+          </div>
+          {offlineBusy != null && <div className="mt-3"><Progress value={offlineBusy} label={t('pwa.offline.downloading')} /></div>}
+          {!offline && <p className="mt-2 text-xs text-slate-400">{t('pwa.offline.notYet')}</p>}
         </div>
       </section>
 

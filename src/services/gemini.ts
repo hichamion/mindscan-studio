@@ -22,7 +22,7 @@ export function setGeminiModel(m: string) { prefs.set('gemini.model', m) }
 export interface AiNode { topic: string; note?: string; children?: AiNode[] }
 
 /** Builds a fixed-depth schema (Gemini's responseSchema does not allow recursion). */
-function nodeSchema(depth: number): Record<string, unknown> {
+export function nodeSchema(depth: number): Record<string, unknown> {
   const props: Record<string, unknown> = {
     topic: { type: 'STRING', description: 'Short node label, 1-6 words' },
     note: { type: 'STRING', description: 'Optional one-sentence explanation' },
@@ -158,25 +158,25 @@ export function aiToNode(n: AiNode): NodeObj {
   return node
 }
 
-export async function generateMap(opts: { source: string; mode: 'topic' | 'text'; lang: 'ar' | 'en'; depth: number; signal?: AbortSignal }): Promise<NodeObj> {
+export interface MapPromptOpts { source: string; mode: 'topic' | 'text'; lang: 'ar' | 'en'; depth: number; signal?: AbortSignal }
+export interface ExpandPromptOpts { path: string[]; existing: string[]; count: number; lang: 'ar' | 'en'; signal?: AbortSignal }
+
+export function mapPrompt(opts: MapPromptOpts, maxText = 30000): string {
   const depth = Math.max(2, Math.min(4, opts.depth))
-  const prompt = [
+  return [
     'You are an expert at structuring knowledge into clear, balanced mind maps.',
     opts.mode === 'topic'
       ? `Create a complete mind map about this topic: "${opts.source.slice(0, 500)}".`
-      : `Summarize the following text into a mind map that captures its main ideas and supporting details.\n\n<text>\n${opts.source.slice(0, 30000)}\n</text>`,
+      : `Summarize the following text into a mind map that captures its main ideas and supporting details.\n\n<text>\n${opts.source.slice(0, maxText)}\n</text>`,
     `The root node is the central topic. Give it 4 to 7 main branches. Go ${depth} levels deep below the root where it is meaningful, with 2 to 5 children per branch.`,
     'Keep each topic concise (1 to 6 words). Use "note" only for a short clarifying sentence when helpful.',
     langLine(opts.lang),
   ].join('\n')
-  const out = (await callGemini(prompt, nodeSchema(depth), opts.signal)) as AiNode
-  if (!out || typeof out.topic !== 'string') throw new GeminiError('Unexpected response shape', 'parse')
-  return aiToNode(out)
 }
 
-export async function expandNode(opts: { path: string[]; existing: string[]; count: number; lang: 'ar' | 'en'; signal?: AbortSignal }): Promise<NodeObj[]> {
+export function expandPrompt(opts: ExpandPromptOpts): string {
   const target = opts.path[opts.path.length - 1]
-  const prompt = [
+  return [
     'You are helping to grow a mind map.',
     `Path from the root to the selected node: ${opts.path.map((p) => `"${p}"`).join(' > ')}.`,
     `Generate ${opts.count} new, distinct sub-branches for the node "${target}". Each may have 0 to 3 children of its own.`,
@@ -184,8 +184,18 @@ export async function expandNode(opts: { path: string[]; existing: string[]; cou
     'Keep each topic concise (1 to 6 words).',
     langLine(opts.lang),
   ].join('\n')
+}
+
+export async function generateMap(opts: MapPromptOpts): Promise<NodeObj> {
+  const depth = Math.max(2, Math.min(4, opts.depth))
+  const out = (await callGemini(mapPrompt(opts), nodeSchema(depth), opts.signal)) as AiNode
+  if (!out || typeof out.topic !== 'string') throw new GeminiError('Unexpected response shape', 'parse')
+  return aiToNode(out)
+}
+
+export async function expandNode(opts: ExpandPromptOpts): Promise<NodeObj[]> {
   const schema = { type: 'ARRAY', items: nodeSchema(1) }
-  const out = (await callGemini(prompt, schema, opts.signal)) as AiNode[]
+  const out = (await callGemini(expandPrompt(opts), schema, opts.signal)) as AiNode[]
   if (!Array.isArray(out)) throw new GeminiError('Unexpected response shape', 'parse')
   return out.filter((n) => n && n.topic).slice(0, 8).map(aiToNode)
 }

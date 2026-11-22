@@ -4,7 +4,7 @@ import type { MindElixirData, NodeObj } from 'mind-elixir'
 import {
   ArrowLeftRight, ArrowLeftToLine, ArrowRightToLine, Check, ChevronDown, CloudUpload, Crosshair, Download, FileJson, FileText, FileType, GitFork,
   Image as ImageIcon, Keyboard, Loader2, Maximize2, Minus, PanelLeft, PanelRight, Plus, Presentation, Redo2, Search, Sparkles, Trash2,
-  Undo2, Upload, ListTree, CornerDownRight, ZoomIn, ZoomOut, Focus, Network,
+  Undo2, Upload, ListTree, CornerDownRight, ZoomIn, ZoomOut, Focus, Network, Palette, Link2,
 } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { useApp } from '@/store/app'
@@ -18,6 +18,10 @@ import { AiModal } from './AiModal'
 import { Presenter } from './Presenter'
 import { exportMap, type ExportFormat } from './exporters'
 import { countNodes, fromMarkdown, hasArabic, newMapDoc, welcomeMap } from './model'
+import { MAP_THEMES, isMapTheme, themeSwatch, type MapThemeId } from './theme'
+import { buildTemplate, type MapTemplate } from './templates'
+import { TemplateGallery } from './TemplateGallery'
+import { ShareDialog } from './ShareDialog'
 
 function useClickOutside(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null)
@@ -66,11 +70,15 @@ export default function MindMapStudio({ mapId }: { mapId?: string }) {
   const [layoutOpen, setLayoutOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [showKeys, setShowKeys] = useState(false)
+  const [themeOpen, setThemeOpen] = useState(false)
+  const [gallery, setGallery] = useState(false)
+  const [sharing, setSharing] = useState<MindElixirData | null>(null)
   const saveTimer = useRef<number>(0)
   const cloudTimer = useRef<number>(0)
   const importRef = useRef<HTMLInputElement>(null)
   const exportRef = useClickOutside(exportOpen, useCallback(() => setExportOpen(false), []))
   const layoutRef = useClickOutside(layoutOpen, useCallback(() => setLayoutOpen(false), []))
+  const themeRef = useClickOutside(themeOpen, useCallback(() => setThemeOpen(false), []))
   const userRef = useRef(cloud.user)
   userRef.current = cloud.user
 
@@ -148,8 +156,9 @@ export default function MindMapStudio({ mapId }: { mapId?: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapId])
 
-  const createMap = async (root?: NodeObj) => {
-    const d = newMapDoc(t('mm.untitled'), root)
+  const createMap = async (root?: NodeObj, opts?: { theme?: MapThemeId; direction?: 0 | 1 | 2 | 3 }) => {
+    const d = newMapDoc(t('mm.untitled'), root, opts?.direction)
+    if (opts?.theme) d.theme = opts.theme
     await putMap(d)
     await open(d.id)
     if (window.innerWidth < 1024) setSidebar(false)
@@ -204,6 +213,21 @@ export default function MindMapStudio({ mapId }: { mapId?: string }) {
     setLayoutOpen(false)
     scheduleSave()
   }
+  const fromTemplate = (tpl: MapTemplate) => {
+    setGallery(false)
+    void createMap(tpl.id === 'blank' ? undefined : buildTemplate(tpl, lang), { theme: tpl.theme, direction: tpl.direction })
+  }
+  const setMapTheme = async (id: MapThemeId) => {
+    setThemeOpen(false)
+    const cur = docRef.current
+    if (!cur) return
+    if (mindRefLatest.current) flush()
+    const next = { ...(docRef.current ?? cur), theme: id, updatedAt: Date.now() }
+    docRef.current = next
+    setDoc(next)
+    await putMap(next)
+  }
+  const mapTheme: MapThemeId | undefined = isMapTheme(doc?.theme) ? doc.theme : undefined
   const doExport = async (fmt: ExportFormat) => {
     if (!mind) return
     setExportOpen(false)
@@ -272,7 +296,7 @@ export default function MindMapStudio({ mapId }: { mapId?: string }) {
         <aside className="glass absolute inset-y-14 start-0 z-30 flex w-72 flex-col border-y-0 border-s-0 lg:static lg:inset-auto lg:z-auto">
           <div className="flex items-center gap-2 p-3">
             <h2 className="flex-1 text-sm font-semibold">{t('mm.myMaps')}</h2>
-            <button className="btn-primary px-2.5 py-1.5 text-xs" onClick={() => void createMap()}><Plus size={15} />{t('mm.newMap')}</button>
+            <button className="btn-primary px-2.5 py-1.5 text-xs" onClick={() => setGallery(true)}><Plus size={15} />{t('mm.newMap')}</button>
           </div>
           <div className="px-3 pb-2">
             <div className="relative">
@@ -342,12 +366,34 @@ export default function MindMapStudio({ mapId }: { mapId?: string }) {
                 </div>
               )}
             </div>
+            <div ref={themeRef} className="relative shrink-0">
+              <TB title={t('mm.theme')} onClick={() => setThemeOpen((o) => !o)} active={themeOpen}><Palette size={17} /><ChevronDown size={13} /></TB>
+              {themeOpen && (
+                <div className="card fixed z-50 mt-1 grid w-56 grid-cols-2 gap-1 bg-white/95 p-1.5 dark:bg-slate-900/95">
+                  {MAP_THEMES.map((id) => {
+                    const sw = themeSwatch(id)
+                    return (
+                      <button key={id} onClick={() => void setMapTheme(id)} className={cn('flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-slate-900/5 dark:hover:bg-white/10', (mapTheme ?? 'turquoise') === id && 'bg-brand-500/10 font-semibold')}>
+                        <span className="flex shrink-0 -space-x-1 rtl:space-x-reverse">
+                          <span className="h-4 w-4 rounded-full ring-2 ring-white dark:ring-slate-900" style={{ background: sw.root }} />
+                          {sw.colors.slice(0, 2).map((c) => <span key={c} className="h-4 w-4 rounded-full ring-2 ring-white dark:ring-slate-900" style={{ background: c }} />)}
+                        </span>
+                        {t(`mm.theme.${id}` as 'mm.theme.turquoise')}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
             <TB title={t('mm.shortcuts')} onClick={() => setShowKeys((s) => !s)} active={showKeys}><Keyboard size={17} /></TB>
           </div>
 
           <div className="flex shrink-0 items-center gap-1 ps-1">
             <button className="btn bg-gradient-to-r from-brand-500 to-cyan-600 px-3 text-white hover:opacity-95" onClick={() => setAiGen(true)} title={t('mm.ai')}>
               <Sparkles size={16} /><span className="hidden lg:inline">{t('mm.ai')}</span>
+            </button>
+            <button className="btn-outline px-3" disabled={!mind} onClick={() => { flush(); if (mind) setSharing(getFullData(mind)) }} title={t('mm.share')}>
+              <Link2 size={16} /><span className="hidden xl:inline">{t('mm.share')}</span>
             </button>
             <button className="btn-outline px-3" disabled={!mind} onClick={() => { flush(); if (mind) setPresenting(getFullData(mind)) }} title={t('mm.present')}>
               <Presentation size={16} /><span className="hidden xl:inline">{t('mm.present')}</span>
@@ -376,6 +422,7 @@ export default function MindMapStudio({ mapId }: { mapId?: string }) {
               getData={getCanvasData}
               dark={dark}
               rtl={rtlMap}
+              themeId={mapTheme}
               aiLabel={t('mm.aiExpand')}
               onReady={onReady}
               onChange={scheduleSave}
@@ -414,7 +461,9 @@ export default function MindMapStudio({ mapId }: { mapId?: string }) {
 
       {aiGen && <AiModal mode="generate" onClose={() => setAiGen(false)} onGenerated={(root) => { void createMap(root) }} />}
       {aiNode && <AiModal mode="expand" node={aiNode} onClose={() => setAiNode(null)} onExpanded={(k) => { void onExpanded(k) }} />}
-      {presenting && <Presenter data={presenting} dark={dark} rtl={rtlMap} onClose={() => setPresenting(null)} />}
+      {presenting && <Presenter data={presenting} dark={dark} rtl={rtlMap} themeId={mapTheme} onClose={() => setPresenting(null)} />}
+      {gallery && <TemplateGallery onPick={fromTemplate} onClose={() => setGallery(false)} />}
+      {sharing && <ShareDialog data={sharing} theme={mapTheme} onClose={() => setSharing(null)} />}
       {!doc && <div className="absolute inset-0 flex items-center justify-center text-slate-400"><Loader2 className="animate-spin" /></div>}
     </div>
   )

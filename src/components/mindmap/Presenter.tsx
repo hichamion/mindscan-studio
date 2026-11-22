@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MindElixir, { type MindElixirData, type NodeObj } from 'mind-elixir'
 import { ChevronLeft, ChevronRight, Maximize, X } from 'lucide-react'
 import { useI18n } from '@/i18n'
-import { DARK_THEME, LIGHT_THEME } from './theme'
+import { buildTheme, type MapThemeId } from './theme'
 import { cn } from '@/lib/utils'
 
 interface Slide { id: string | null; title: string; note?: string; depth: number }
@@ -44,7 +44,7 @@ function zoomTo(mind: MindElixir, target: HTMLElement) {
   map.style.transform = to
 }
 
-export function Presenter({ data, dark, rtl, onClose }: { data: MindElixirData; dark: boolean; rtl: boolean; onClose: () => void }) {
+export function Presenter({ data, dark, rtl, themeId, onClose }: { data: MindElixirData; dark: boolean; rtl: boolean; themeId?: MapThemeId; onClose: () => void }) {
   const { t, dir } = useI18n()
   const wrap = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
@@ -58,7 +58,7 @@ export function Presenter({ data, dark, rtl, onClose }: { data: MindElixirData; 
     if (!host.current) return
     const mind = new MindElixir({
       el: host.current, direction: data.direction ?? MindElixir.SIDE, rtl, editable: false, contextMenu: false, toolBar: false,
-      keypress: false, allowUndo: false, theme: dark ? DARK_THEME : LIGHT_THEME, scaleMin: 0.1, scaleMax: 3,
+      keypress: false, allowUndo: false, theme: buildTheme(themeId, dark), scaleMin: 0.1, scaleMax: 3,
     })
     mindRef.current = mind
     let alive = true
@@ -66,7 +66,7 @@ export function Presenter({ data, dark, rtl, onClose }: { data: MindElixirData; 
     const clone: MindElixirData = JSON.parse(JSON.stringify({ ...data, theme: undefined }))
     const expand = (n: NodeObj) => { n.expanded = true; n.children?.forEach(expand) }
     expand(clone.nodeData)
-    void mind.init({ ...clone, theme: dark ? DARK_THEME : LIGHT_THEME }).then(() => { if (alive) { mind.scaleFit(); setReady(true) } })
+    void mind.init({ ...clone, theme: buildTheme(themeId, dark) }).then(() => { if (alive) { mind.scaleFit(); setReady(true) } })
     return () => { alive = false; try { mind.destroy() } catch { /* ignore */ } }
   }, [data, dark, rtl])
 

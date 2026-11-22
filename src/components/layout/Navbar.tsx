@@ -1,15 +1,17 @@
-import { Cloud, CloudOff, FileText, Home, Languages, LogIn, LogOut, Moon, Network, Settings, Sun } from 'lucide-react'
+import { Cloud, CloudOff, Download, FileText, Home, Languages, LogIn, LogOut, Moon, Network, Settings, Sun } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { useApp } from '@/store/app'
 import { useCloud } from '@/store/cloud'
 import type { Route } from '@/store/route'
 import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
+import { useInstall } from '@/services/pwa'
 
 export function Navbar({ route }: { route: Route }) {
   const { t, lang, setLang } = useI18n()
   const { theme, toggleTheme } = useApp()
   const cloud = useCloud()
+  const pwa = useInstall()
 
   const links = [
     { href: '#/', page: 'home', label: t('nav.home'), icon: Home },
@@ -48,6 +50,11 @@ export function Navbar({ route }: { route: Route }) {
         </nav>
 
         <div className="flex shrink-0 items-center gap-1">
+          {pwa.canInstall && (
+            <button className="btn-primary px-2.5 py-1.5" onClick={() => void pwa.install()} title={t('pwa.install')}>
+              <Download size={16} /><span className="hidden text-xs lg:inline">{t('pwa.install')}</span>
+            </button>
+          )}
           <button className="btn-ghost px-2.5" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} title={t('nav.lang')}>
             <Languages size={17} />
             <span className="hidden text-xs sm:inline">{t('nav.lang')}</span>

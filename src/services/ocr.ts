@@ -4,6 +4,7 @@
  * under /tesseract (copied by scripts/copy-assets.mjs), so no CDN is needed.
  */
 import type { Worker } from 'tesseract.js'
+import { enhanceForOcr } from '@/lib/imaging'
 
 export type OcrLang = 'ara' | 'eng' | 'ara+eng'
 let current: { lang: OcrLang; worker: Promise<Worker> } | null = null
@@ -26,12 +27,30 @@ async function getWorker(lang: OcrLang): Promise<Worker> {
   return worker
 }
 
-export async function ocrImage(image: HTMLCanvasElement | Blob, lang: OcrLang, onProgress?: (p: number, status: string) => void): Promise<string> {
+const tidy = (s: string | null | undefined) => (s ?? '').replace(/\n{3,}/g, '\n\n').trim()
+
+export async function ocrImage(image: HTMLCanvasElement | Blob, lang: OcrLang, onProgress?: (p: number, status: string) => void, enhance = false): Promise<string> {
   progressCb = onProgress ?? null
-  const w = await getWorker(lang)
-  const { data } = await w.recognize(image)
-  progressCb = null
-  return (data.text ?? '').replace(/\n{3,}/g, '\n\n').trim()
+  try {
+    const w = await getWorker(lang)
+    const input = enhance && image instanceof HTMLCanvasElement ? enhanceForOcr(image) : image
+    const { data } = await w.recognize(input)
+    return tidy(data.text)
+  } finally { progressCb = null }
+}
+
+/**
+ * Recognises a page and returns an invisible, text-only PDF page (the same
+ * aspect ratio as the image) that can be laid over the scanned picture to
+ * make the PDF searchable and selectable.
+ */
+export async function ocrTextLayer(image: HTMLCanvasElement, lang: OcrLang, onProgress?: (p: number, status: string) => void): Promise<{ pdf: Uint8Array | null; text: string }> {
+  progressCb = onProgress ?? null
+  try {
+    const w = await getWorker(lang)
+    const { data } = await w.recognize(enhanceForOcr(image), { pdfTextOnly: true }, { pdf: true, text: true })
+    return { pdf: data.pdf ? new Uint8Array(data.pdf) : null, text: tidy(data.text) }
+  } finally { progressCb = null }
 }
 
 export async function terminateOcr() {

@@ -3,7 +3,11 @@ import { PDFDocument } from 'pdf-lib'
 export type PageSize = 'fit' | 'a4' | 'letter'
 export type Orientation = 'auto' | 'portrait' | 'landscape'
 export type Margin = 'none' | 'small' | 'large'
-export interface ImageInput { bytes: Uint8Array; kind: 'jpg' | 'png'; width: number; height: number }
+export interface ImageInput {
+  bytes: Uint8Array; kind: 'jpg' | 'png'; width: number; height: number
+  /** Optional invisible text page (from OCR) drawn over the image so the PDF is searchable. */
+  textLayer?: Uint8Array | null
+}
 export interface PageOpts { pageSize: PageSize; orientation: Orientation; margin: Margin; title?: string }
 
 const SIZES = { a4: [595.28, 841.89], letter: [612, 792] } as const
@@ -35,6 +39,10 @@ export async function imagesToPdf(images: ImageInput[], opts: PageOpts): Promise
     const s = Math.min(aw / im.width, ah / im.height)
     const w = im.width * s, h = im.height * s
     page.drawImage(img, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h })
+    if (im.textLayer) {
+      const [layer] = await pdf.embedPdf(im.textLayer, [0])
+      page.drawPage(layer, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h })
+    }
   }
   return pdf.save()
 }

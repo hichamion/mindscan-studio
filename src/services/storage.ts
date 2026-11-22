@@ -4,6 +4,8 @@ export interface MapDoc {
   id: string
   title: string
   data: MindElixirData
+  /** colour theme id of the map (see components/mindmap/theme.ts) */
+  theme?: string
   createdAt: number
   updatedAt: number
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Camera, ImagePlus, Loader2, RotateCcw, RotateCw, ScanSearch, Trash2, Maximize, FileDown, Wand2 } from 'lucide-react'
+import { Camera, Copy, ImagePlus, Loader2, RotateCcw, RotateCw, ScanSearch, ScanText, Trash2, Maximize, FileDown, Wand2 } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { useApp } from '@/store/app'
 import { Dropzone } from '@/components/ui/Dropzone'
@@ -11,6 +11,8 @@ import { CameraCapture } from './CameraCapture'
 import { CropEditor } from './CropEditor'
 import { FULL_QUAD, detectDocument, imageToCanvas, processScan, type Quad, type ScanFilter } from '@/lib/imaging'
 import { canvasToImageInput, imagesToPdf } from '@/lib/pdfBuild'
+import { ocrTextLayer, type OcrLang } from '@/services/ocr'
+import { prefs } from '@/services/storage'
 import { cn, downloadBlob, errorMessage, loadImage, moveItem, uid } from '@/lib/utils'
 
 interface ScanPage {
@@ -43,6 +45,10 @@ export default function ScannerTool() {
   const [quality, setQuality] = useState<'low' | 'medium' | 'high'>('medium')
   const [name, setName] = useState(() => `Scan ${new Date().toISOString().slice(0, 10)}`)
   const [busy, setBusy] = useState<number | null>(null)
+  const [busyLabel, setBusyLabel] = useState('')
+  const [searchable, setSearchable] = useState(() => prefs.get('scan.ocr') === '1')
+  const [ocrLang, setOcrLang] = useState<OcrLang>(() => (prefs.get('scan.ocrLang') as OcrLang) || 'ara+eng')
+  const [scanText, setScanText] = useState<string | null>(null)
   const [result, setResult] = useState<ResultFile | null>(null)
   const uploadRef = useRef<HTMLInputElement>(null)
 
@@ -94,17 +100,30 @@ export default function ScannerTool() {
 
   const exportPdf = async () => {
     setBusy(0)
+    setBusyLabel(t('pdf.creating'))
     setResult(null)
+    setScanText(null)
     try {
       const q = QUALITY[quality]
       const imgs = []
-      for (let i = 0; i < pages.length; i++) {
+      const texts: string[] = []
+      const n = pages.length
+      for (let i = 0; i < n; i++) {
         const p = pages[i]
         const c = processScan(p.source, p.quad, p, p.rotation, q.side)
-        imgs.push(await canvasToImageInput(c, q.q, 'jpg'))
-        setBusy((i + 1) / (pages.length + 1))
+        const input = await canvasToImageInput(c, q.q, 'jpg')
+        if (searchable) {
+          // OCR a straightened, unfiltered copy so the text layer matches the page exactly
+          const forOcr = processScan(p.source, p.quad, { filter: 'original', brightness: 0, contrast: 0 }, p.rotation, 2400)
+          const layer = await ocrTextLayer(forOcr, ocrLang, (v, status) => { setBusy((i + v) / (n + 1)); setBusyLabel(t('scan.ocrPage', { i: i + 1, n, status })) })
+          input.textLayer = layer.pdf
+          texts.push(layer.text)
+        }
+        imgs.push(input)
+        setBusy((i + 1) / (n + 1))
         await new Promise((r) => setTimeout(r, 0))
       }
+      if (searchable) setScanText(texts.join('\n\n──────\n\n'))
       const bytes = await imagesToPdf(imgs, { ...layout, title: name })
       const file = { name: `${name.trim() || 'scan'}.pdf`, blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }) }
       setResult(file)
@@ -129,21 +148,23 @@ export default function ScannerTool() {
     </div>
   )
 
+  // the camera stays mounted while pages are added (it lives outside the two layouts below)
+  const cameraEl = camera && <CameraCapture onCapture={(c) => addCanvases([c])} onClose={() => setCamera(false)} />
+
   if (!pages.length) {
     return (
-      <div className="space-y-5">
+      <><div className="space-y-5">
         <div className="card flex flex-col items-center gap-4 p-8 text-center">
           <p className="max-w-md text-slate-500 dark:text-slate-400">{t('scan.empty')}</p>
           {actions}
         </div>
         <Dropzone accept="image/*" onFiles={(f) => void addFiles(f)} hint={t('pdf.imgHint')} />
-        {camera && <CameraCapture onCapture={(c) => addCanvases([c])} onClose={() => setCamera(false)} />}
-      </div>
+      </div>{cameraEl}</>
     )
   }
 
   return (
-    <div className="space-y-5">
+    <><div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">{actions}<span className="chip">{t('common.pages', { n: pages.length })}</span></div>
 
       {page && (
@@ -215,13 +236,35 @@ export default function ScannerTool() {
             <Segmented value={quality} onChange={setQuality} options={[{ value: 'low', label: t('common.low') }, { value: 'medium', label: t('common.medium') }, { value: 'high', label: t('common.high') }]} />
           </div>
         </div>
-        <button className="btn-primary px-6 py-3" disabled={busy != null} onClick={exportPdf}>
+        <div className="space-y-3 md:col-span-3">
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
+            <input type="checkbox" className="mt-1 h-4 w-4 accent-brand-500" checked={searchable} onChange={(e) => { setSearchable(e.target.checked); prefs.set('scan.ocr', e.target.checked ? '1' : '0') }} />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5 text-sm font-medium"><ScanText size={15} className="text-brand-500" />{t('scan.searchable')}</span>
+              <span className="block text-xs text-slate-500 dark:text-slate-400">{t('scan.searchable.hint')}</span>
+            </span>
+          </label>
+          {searchable && (
+            <div><span className="label">{t('p2w.lang')}</span>
+              <Segmented value={ocrLang} onChange={(v) => { setOcrLang(v); prefs.set('scan.ocrLang', v) }} options={[{ value: 'ara+eng', label: t('p2w.lang.both') }, { value: 'ara', label: t('p2w.lang.ara') }, { value: 'eng', label: t('p2w.lang.eng') }]} />
+            </div>
+          )}
+        </div>
+        <button className="btn-primary px-6 py-3 md:col-start-3" disabled={busy != null} onClick={exportPdf}>
           {busy != null ? <Loader2 size={18} className="animate-spin" /> : <FileDown size={18} />}{t('scan.save')}
         </button>
       </div>
-      {busy != null && <Progress value={busy} label={t('pdf.creating')} />}
+      {busy != null && <Progress value={busy} label={busyLabel} />}
       {result && <ResultCard files={[result]} onDownload={(f) => downloadBlob(f.blob, f.name)} />}
-      {camera && <CameraCapture onCapture={(c) => addCanvases([c])} onClose={() => setCamera(false)} />}
-    </div>
+      {scanText != null && (
+        <div className="card space-y-2 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">{t('scan.textTitle')}</h3>
+            <button className="btn-outline px-3 py-1.5 text-xs" onClick={() => { void navigator.clipboard.writeText(scanText).then(() => toast(t('common.copied'), 'success')) }}><Copy size={14} />{t('common.copy')}</button>
+          </div>
+          <textarea className="input h-48 font-[inherit]" dir="auto" readOnly value={scanText || t('scan.noText')} />
+        </div>
+      )}
+    </div>{cameraEl}</>
   )
 }
