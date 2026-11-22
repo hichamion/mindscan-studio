@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-100;
+    font-family: Inter, Cairo, Tajawal, system-ui, sans-serif;
+    min-height: 100vh;
+  }
+  html[lang='ar'] body { font-family: Cairo, Tajawal, Inter, system-ui, sans-serif; }
+  :focus-visible { @apply outline-none ring-2 ring-brand-400 ring-offset-1 ring-offset-transparent; }
+}
+
+@layer components {
+  .glass {
+    @apply border border-white/60 bg-white/70 shadow-glass backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/60;
+  }
+  .card { @apply glass rounded-2xl; }
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium transition
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply btn bg-brand-500 text-white shadow-sm hover:bg-brand-600 active:bg-brand-700; }
+  .btn-ghost { @apply btn text-slate-600 hover:bg-slate-900/5 dark:text-slate-300 dark:hover:bg-white/10; }
+  .btn-outline { @apply btn border border-slate-200 bg-white/70 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800; }
+  .btn-danger { @apply btn bg-rose-500 text-white hover:bg-rose-600; }
+  .btn-icon { @apply btn h-9 w-9 p-0; }
+  .input {
+    @apply w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400
+      focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/30 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-100;
+  }
+  .label { @apply mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full bg-slate-900/5 px-2.5 py-1 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300; }
+}
+
+.bg-aurora {
+  background:
+    radial-gradient(60rem 30rem at 10% -10%, rgba(31, 224, 200, 0.18), transparent 60%),
+    radial-gradient(50rem 30rem at 100% 0%, rgba(56, 189, 248, 0.14), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 110%, rgba(167, 139, 250, 0.10), transparent 60%);
+}
+.dark .bg-aurora {
+  background:
+    radial-gradient(60rem 30rem at 10% -10%, rgba(6, 196, 176, 0.16), transparent 60%),
+    radial-gradient(50rem 30rem at 100% 0%, rgba(14, 116, 144, 0.20), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 110%, rgba(99, 102, 241, 0.10), transparent 60%);
+}
+
+.scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 8px; }
+
+/* Checkerboard for transparent previews */
+.checker {
+  background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%), linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e2e8f0 75%), linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+/* ---- Mind map canvas ---- */
+.mindscan-canvas .map-container { background: transparent; font-family: inherit; }
+.mindscan-canvas .me-tpc .text, .mindscan-canvas .me-tpc { unicode-bidi: plaintext; }
+.mindscan-canvas .context-menu { font-family: inherit; }
+.mindscan-canvas .context-menu .menu-list { border-radius: 14px; overflow: hidden; box-shadow: 0 12px 32px -12px rgba(15,23,42,.35); }
+.ms-present-focus { box-shadow: 0 0 0 4px rgba(6,196,176,.55), 0 10px 30px -8px rgba(6,196,176,.6) !important; transition: box-shadow .4s; }
