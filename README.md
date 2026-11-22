@@ -29,6 +29,17 @@ into `public/`, so OCR and Arabic PDFs work without any CDN.
 The build output in `dist/` is a static site (relative paths, hash routing) that can be hosted
 for free on GitHub Pages, Netlify, Vercel, Cloudflare Pages or Firebase Hosting.
 
+## Deploy for free (Cloudflare Pages)
+
+1. In the Cloudflare dashboard open **Workers & Pages → Create → Pages → Connect to Git** and pick this repository.
+2. Build settings: framework preset **None** (or Vite), build command `npm run build`,
+   build output directory `dist`. Node 22 is selected through `.nvmrc`.
+3. Optional: add the `VITE_FIREBASE_*` variables under **Settings → Environment variables**
+   to enable cloud sync, then redeploy.
+4. Every push to `main` deploys automatically. The site is served over HTTPS, which the camera scanner requires.
+
+`public/_headers` sets caching for the hashed assets and the OCR/PDF.js data, plus basic security headers.
+
 ## AI (Gemini)
 
 Open **Settings → AI**, paste a free API key from
