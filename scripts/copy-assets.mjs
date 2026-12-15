@@ -1,7 +1,7 @@
 // Copies runtime assets into public/ so the app works fully offline after the
 // first visit and never depends on third-party CDNs:
 //  - PDF.js CMaps, standard fonts, wasm decoders (Arabic/CJK PDFs)
-//  - Tesseract.js worker, LSTM wasm cores and Arabic + English trained data
+//  - Tesseract.js worker, LSTM wasm cores and Arabic, English and French trained data
 import { copyFileSync, cpSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,7 +24,7 @@ copyFileSync(join(nm, 'tesseract.js', 'dist', 'worker.min.js'), join(tDest, 'wor
 for (const f of ['tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js', 'tesseract-core-relaxedsimd-lstm.wasm.js']) {
   copyFileSync(join(nm, 'tesseract.js-core', f), join(tDest, 'core', f))
 }
-for (const l of ['ara', 'eng']) {
+for (const l of ['ara', 'eng', 'fra']) {
   copyFileSync(join(nm, '@tesseract.js-data', l, '4.0.0_best_int', `${l}.traineddata.gz`), join(tDest, 'lang', `${l}.traineddata.gz`))
 }
 console.log('Runtime assets copied to public/ (pdfjs, tesseract)')

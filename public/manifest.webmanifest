@@ -20,6 +20,7 @@
   "shortcuts": [
     { "name": "Mind maps", "url": "./#/mindmap", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Scan a document", "url": "./#/pdf/scan", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "My files", "url": "./#/files", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "PDF tools", "url": "./#/pdf", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

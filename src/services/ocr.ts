@@ -1,12 +1,20 @@
 /**
  * Tesseract.js OCR (runs in a Web Worker in the browser). The worker, the
- * WebAssembly engine and the Arabic + English trained data are self-hosted
+ * WebAssembly engine and the Arabic, English and French trained data are self-hosted
  * under /tesseract (copied by scripts/copy-assets.mjs), so no CDN is needed.
  */
 import type { Worker } from 'tesseract.js'
 import { enhanceForOcr } from '@/lib/imaging'
 
-export type OcrLang = 'ara' | 'eng' | 'ara+eng'
+export type OcrLang = 'ara' | 'eng' | 'fra' | 'ara+eng' | 'ara+fra'
+/** OCR language choices shown in the UI (labels are i18n keys). */
+export const OCR_LANGS = [
+  { value: 'ara+eng', label: 'p2w.lang.both' },
+  { value: 'ara+fra', label: 'p2w.lang.araFra' },
+  { value: 'ara', label: 'p2w.lang.ara' },
+  { value: 'eng', label: 'p2w.lang.eng' },
+  { value: 'fra', label: 'p2w.lang.fra' },
+] as const satisfies ReadonlyArray<{ value: OcrLang; label: string }>
 let current: { lang: OcrLang; worker: Promise<Worker> } | null = null
 let progressCb: ((p: number, status: string) => void) | null = null
 
