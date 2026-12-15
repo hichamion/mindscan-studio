@@ -96,7 +96,7 @@ export function CameraCapture({ onCapture, onClose }: { onCapture: (c: HTMLCanva
   const toggleAuto = () => setAuto((a) => { prefs.set('scan.auto', a ? '0' : '1'); return !a })
 
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-black text-white">
+    <div className="fixed inset-0 z-[70] flex flex-col bg-black pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-white">
       <div className="flex items-center justify-between p-3">
         <button className="btn-icon text-white hover:bg-white/10" onClick={onClose} aria-label={t('common.close')}><X size={22} /></button>
         <span className="chip bg-white/15 text-white">{t('scan.captured', { n: count })}</span>

@@ -8,6 +8,7 @@ import Home from '@/pages/Home'
 const MindMapStudio = lazy(() => import('@/components/mindmap/MindMapStudio'))
 const PdfHub = lazy(() => import('@/components/pdf/PdfHub'))
 const Settings = lazy(() => import('@/pages/Settings'))
+const Files = lazy(() => import('@/pages/Files'))
 const SharedView = lazy(() => import('@/components/mindmap/SharedView'))
 
 function Fallback() {
@@ -25,6 +26,7 @@ export default function App() {
           {route.page === 'mindmap' && <MindMapStudio mapId={route.id} />}
           {route.page === 'pdf' && <PdfHub tool={route.tool} />}
           {route.page === 'settings' && <Settings />}
+          {route.page === 'files' && <Files />}
           {route.page === 'view' && <SharedView code={route.code} />}
         </Suspense>
       </main>

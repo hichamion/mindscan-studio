@@ -6,7 +6,7 @@ import { Dropzone } from '@/components/ui/Dropzone'
 import { Progress } from '@/components/ui/Progress'
 import { Segmented } from '@/components/ui/Segmented'
 import { extractPageText, renderPage } from '@/services/pdf'
-import { ocrImage, type OcrLang } from '@/services/ocr'
+import { OCR_LANGS, ocrImage, type OcrLang } from '@/services/ocr'
 import { textToDocx } from '@/lib/docxBuild'
 import { baseName, downloadBlob, errorMessage } from '@/lib/utils'
 import { openPdfFile, type OpenedPdf } from '../openPdf'
@@ -73,7 +73,7 @@ export default function PdfToWord() {
         </div>
         <div className="flex flex-wrap items-end gap-5">
           <div><span className="label">{t('p2w.ocrMode')}</span><Segmented value={mode} onChange={setMode} options={[{ value: 'auto', label: t('p2w.ocr.auto') }, { value: 'always', label: t('p2w.ocr.always') }, { value: 'never', label: t('p2w.ocr.never') }]} /></div>
-          {mode !== 'never' && <div><span className="label">{t('p2w.lang')}</span><Segmented value={ocrLang} onChange={setOcrLang} options={[{ value: 'ara+eng', label: t('p2w.lang.both') }, { value: 'ara', label: t('p2w.lang.ara') }, { value: 'eng', label: t('p2w.lang.eng') }]} /></div>}
+          {mode !== 'never' && <div><span className="label">{t('p2w.lang')}</span><select className="input py-2" value={ocrLang} onChange={(e) => setOcrLang(e.target.value as OcrLang)}>{OCR_LANGS.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}</select></div>}
           <button className="btn-primary ms-auto px-6" disabled={!!busy} onClick={() => void run()}>{busy ? <Loader2 size={16} className="animate-spin" /> : <ScanText size={16} />}{t('p2w.extract')}</button>
         </div>
         {mode !== 'never' && <p className="text-xs text-slate-500">{t('p2w.ocrNote')}</p>}

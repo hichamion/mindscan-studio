@@ -5,6 +5,7 @@ export type Route =
   | { page: 'mindmap'; id?: string }
   | { page: 'pdf'; tool?: string }
   | { page: 'settings' }
+  | { page: 'files' }
   | { page: 'view'; code: string }
 
 export function parseHash(hash: string): Route {
@@ -13,6 +14,7 @@ export function parseHash(hash: string): Route {
     case 'mindmap': return { page: 'mindmap', id: parts[1] }
     case 'pdf': return { page: 'pdf', tool: parts[1] }
     case 'settings': return { page: 'settings' }
+    case 'files': return { page: 'files' }
     case 'view': return { page: 'view', code: hash.replace(/^#\/?view\//, '') }
     default: return { page: 'home' }
   }

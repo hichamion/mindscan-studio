@@ -248,7 +248,7 @@ export const ar: Record<DictKey, string> = {
   'scan.result': "معاينة النتيجة",
   'scan.pages': "الصفحات",
   'scan.applyAll': "تطبيق الفلتر على كل الصفحات",
-  'scan.save': "حفظ كملف PDF",
+  'scan.save': "حفظ PDF في ملفاتي",
 
   'ed.tool.select': "تحديد وتحريك",
   'ed.tool.text': "نص",
@@ -353,7 +353,7 @@ export const ar: Record<DictKey, string> = {
   'scan.autoCapture.off': "يدوي",
   'scan.autoCapture.hint': "التقاط تلقائي عندما تثبت الصفحة أمام الكاميرا",
   'scan.searchable': "ملف PDF قابل للبحث (التعرّف على النص)",
-  'scan.searchable.hint': "يضيف طبقة نص غير مرئية لتتمكن من البحث في النص وتحديده ونسخه. أبطأ قليلاً، ويدعم العربية والإنجليزية.",
+  'scan.searchable.hint': "يضيف طبقة نص غير مرئية لتتمكن من البحث في النص وتحديده ونسخه. أبطأ قليلاً، ويدعم العربية والإنجليزية والفرنسية.",
   'scan.ocrPage': "التعرّف على نص الصفحة {i} من {n} ({status})",
   'scan.textTitle': "النص المستخرج",
   'scan.noText': "لم يُعثر على نص.",
@@ -416,4 +416,20 @@ export const ar: Record<DictKey, string> = {
   'mm.ai.engine.browserEn': "يكتب بالإنجليزية فقط في هذا المتصفح.",
 
   'scan.live.next': "تم الالتقاط. اعرض الصفحة التالية…",
+
+  // my files
+  'nav.files': "ملفاتي",
+  'files.title': "ملفاتي",
+  'files.sub': "مستنداتك الممسوحة، محفوظة على هذا الجهاز فقط.",
+  'files.empty': "لا توجد ملفات بعد. امسح مستندًا وسيُحفظ هنا تلقائيًا.",
+  'files.search': "ابحث بالاسم أو بالنص…",
+  'files.noMatch': "لا توجد ملفات مطابقة.",
+  'files.newScan': "مسح جديد",
+  'files.share': "مشاركة",
+  'files.open': "فتح ملفاتي",
+  'files.saved': "تم الحفظ في ملفاتي",
+  'files.saveText': "حفظ النص (.txt)",
+  'files.deleteTitle': "حذف هذا الملف؟",
+  'p2w.lang.fra': "الفرنسية",
+  'p2w.lang.araFra': "العربية + الفرنسية",
 }

@@ -9,6 +9,8 @@
     font-family: Inter, Cairo, Tajawal, system-ui, sans-serif;
     min-height: 100vh;
   }
+  /* installed iPhone app: keep content clear of the notch and the home indicator */
+  body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); }
   html[lang='ar'] body { font-family: Cairo, Tajawal, Inter, system-ui, sans-serif; }
   :focus-visible { @apply outline-none ring-2 ring-brand-400 ring-offset-1 ring-offset-transparent; }
 }

@@ -251,7 +251,7 @@ export const en = {
   'scan.result': "Result preview",
   'scan.pages': "Pages",
   'scan.applyAll': "Apply filter to all pages",
-  'scan.save': "Save as PDF",
+  'scan.save': "Save PDF to My files",
 
   'ed.tool.select': "Select & move",
   'ed.tool.text': "Text",
@@ -356,7 +356,7 @@ export const en = {
   'scan.autoCapture.off': "Manual",
   'scan.autoCapture.hint': "Automatically capture when the page is steady",
   'scan.searchable': "Searchable PDF (text recognition)",
-  'scan.searchable.hint': "Adds an invisible text layer so you can search, select and copy the text. Slower; Arabic and English.",
+  'scan.searchable.hint': "Adds an invisible text layer so you can search, select and copy the text. Slower; Arabic, English and French.",
   'scan.ocrPage': "Recognizing text on page {i} of {n} ({status})",
   'scan.textTitle': "Recognized text",
   'scan.noText': "No text was found.",
@@ -419,6 +419,22 @@ export const en = {
   'mm.ai.engine.browserEn': "English output only on this browser.",
 
   'scan.live.next': "Captured. Show the next page…",
+
+  // my files
+  'nav.files': "My files",
+  'files.title': "My files",
+  'files.sub': "Your scans, saved privately on this device.",
+  'files.empty': "No files yet. Scan a document and it will be saved here automatically.",
+  'files.search': "Search by name or text…",
+  'files.noMatch': "No files match your search.",
+  'files.newScan': "New scan",
+  'files.share': "Share",
+  'files.open': "Open My files",
+  'files.saved': "Saved to My files",
+  'files.saveText': "Save text (.txt)",
+  'files.deleteTitle': "Delete this file?",
+  'p2w.lang.fra': "French",
+  'p2w.lang.araFra': "Arabic + French",
 } as const
 
 export type DictKey = keyof typeof en

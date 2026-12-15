@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Camera, Copy, ImagePlus, Loader2, RotateCcw, RotateCw, ScanSearch, ScanText, Trash2, Maximize, FileDown, Wand2 } from 'lucide-react'
+import { Camera, Copy, FileText, FolderOpen, ImagePlus, Loader2, Plus, RotateCcw, RotateCw, ScanSearch, ScanText, Share2, Trash2, Maximize, Save, Wand2 } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { useApp } from '@/store/app'
 import { Dropzone } from '@/components/ui/Dropzone'
@@ -11,9 +11,10 @@ import { CameraCapture } from './CameraCapture'
 import { CropEditor } from './CropEditor'
 import { FULL_QUAD, detectDocument, imageToCanvas, processScan, type Quad, type ScanFilter } from '@/lib/imaging'
 import { canvasToImageInput, imagesToPdf } from '@/lib/pdfBuild'
-import { ocrTextLayer, type OcrLang } from '@/services/ocr'
+import { OCR_LANGS, ocrTextLayer, type OcrLang } from '@/services/ocr'
+import { putFile, requestPersistence, shareBlob } from '@/services/files'
 import { prefs } from '@/services/storage'
-import { cn, downloadBlob, errorMessage, loadImage, moveItem, uid } from '@/lib/utils'
+import { cn, downloadBlob, errorMessage, loadImage, moveItem, safeFileName, baseName, uid } from '@/lib/utils'
 
 interface ScanPage {
   id: string
@@ -47,7 +48,7 @@ export default function ScannerTool() {
   const [busy, setBusy] = useState<number | null>(null)
   const [busyLabel, setBusyLabel] = useState('')
   const [searchable, setSearchable] = useState(() => prefs.get('scan.ocr') === '1')
-  const [ocrLang, setOcrLang] = useState<OcrLang>(() => (prefs.get('scan.ocrLang') as OcrLang) || 'ara+eng')
+  const [ocrLang, setOcrLang] = useState<OcrLang>(() => OCR_LANGS.find((o) => o.value === prefs.get('scan.ocrLang'))?.value ?? 'ara+eng')
   const [scanText, setScanText] = useState<string | null>(null)
   const [result, setResult] = useState<ResultFile | null>(null)
   const uploadRef = useRef<HTMLInputElement>(null)
@@ -125,9 +126,15 @@ export default function ScannerTool() {
       }
       if (searchable) setScanText(texts.join('\n\n──────\n\n'))
       const bytes = await imagesToPdf(imgs, { ...layout, title: name })
-      const file = { name: `${name.trim() || 'scan'}.pdf`, blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }) }
+      const file = { name: `${safeFileName(name || 'scan')}.pdf`, blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }) }
+      // keep a copy in "My files" (on this device) so the scan is never lost
+      const first = pages[0]
+      const thumb = processScan(first.source, first.quad, first, first.rotation, 320).toDataURL('image/jpeg', 0.7)
+      const now = Date.now()
+      requestPersistence()
+      await putFile({ id: uid(), name: file.name, type: 'application/pdf', size: file.blob.size, blob: file.blob, thumb, pages: n, text: searchable ? texts.join('\n\n') : undefined, source: 'scan', createdAt: now, updatedAt: now })
       setResult(file)
-      downloadBlob(file.blob, file.name)
+      toast(t('files.saved'), 'success')
     } catch (e) {
       toast(t('common.error', { msg: errorMessage(e) }), 'error')
     } finally { setBusy(null) }
@@ -246,16 +253,27 @@ export default function ScannerTool() {
           </label>
           {searchable && (
             <div><span className="label">{t('p2w.lang')}</span>
-              <Segmented value={ocrLang} onChange={(v) => { setOcrLang(v); prefs.set('scan.ocrLang', v) }} options={[{ value: 'ara+eng', label: t('p2w.lang.both') }, { value: 'ara', label: t('p2w.lang.ara') }, { value: 'eng', label: t('p2w.lang.eng') }]} />
+              <select className="input max-w-xs py-2" value={ocrLang} onChange={(e) => { const v = e.target.value as OcrLang; setOcrLang(v); prefs.set('scan.ocrLang', v) }}>
+                {OCR_LANGS.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
+              </select>
             </div>
           )}
         </div>
         <button className="btn-primary px-6 py-3 md:col-start-3" disabled={busy != null} onClick={exportPdf}>
-          {busy != null ? <Loader2 size={18} className="animate-spin" /> : <FileDown size={18} />}{t('scan.save')}
+          {busy != null ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}{t('scan.save')}
         </button>
       </div>
       {busy != null && <Progress value={busy} label={busyLabel} />}
-      {result && <ResultCard files={[result]} onDownload={(f) => downloadBlob(f.blob, f.name)} />}
+      {result && (
+        <ResultCard files={[result]} onDownload={(f) => downloadBlob(f.blob, f.name)} extra={
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button className="btn-outline py-1.5" onClick={() => { void shareBlob(result.blob, result.name).then((ok) => { if (!ok) downloadBlob(result.blob, result.name) }).catch((e) => toast(t('common.error', { msg: errorMessage(e) }), 'error')) }}><Share2 size={15} />{t('files.share')}</button>
+            {scanText && <button className="btn-outline py-1.5" onClick={() => downloadBlob(new Blob([scanText], { type: 'text/plain;charset=utf-8' }), `${baseName(result.name)}.txt`)}><FileText size={15} />{t('files.saveText')}</button>}
+            <a href="#/files" className="btn-outline py-1.5"><FolderOpen size={15} />{t('files.open')}</a>
+            <button className="btn-ghost py-1.5" onClick={() => { setPages([]); setSel(null); setResult(null); setScanText(null); setName(`Scan ${new Date().toISOString().slice(0, 10)}`) }}><Plus size={15} />{t('files.newScan')}</button>
+          </div>
+        } />
+      )}
       {scanText != null && (
         <div className="card space-y-2 p-4">
           <div className="flex items-center justify-between gap-2">

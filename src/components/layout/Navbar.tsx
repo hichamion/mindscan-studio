@@ -1,4 +1,4 @@
-import { Cloud, CloudOff, Download, FileText, Home, Languages, LogIn, LogOut, Moon, Network, Settings, Sun } from 'lucide-react'
+import { Cloud, CloudOff, Download, FileText, FolderOpen, Home, Languages, LogIn, LogOut, Moon, Network, Settings, Sun } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { useApp } from '@/store/app'
 import { useCloud } from '@/store/cloud'
@@ -17,11 +17,12 @@ export function Navbar({ route }: { route: Route }) {
     { href: '#/', page: 'home', label: t('nav.home'), icon: Home },
     { href: '#/mindmap', page: 'mindmap', label: t('nav.mindmap'), icon: Network },
     { href: '#/pdf', page: 'pdf', label: t('nav.pdf'), icon: FileText },
+    { href: '#/files', page: 'files', label: t('nav.files'), icon: FolderOpen },
     { href: '#/settings', page: 'settings', label: t('nav.settings'), icon: Settings },
   ] as const
 
   return (
-    <header className="glass sticky top-0 z-40 border-x-0 border-t-0">
+    <header className="glass sticky top-0 z-40 border-x-0 border-t-0 pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-3 sm:px-5">
         <a href="#/" className="flex shrink-0 items-center gap-2.5 font-semibold">
           <Logo size={30} />

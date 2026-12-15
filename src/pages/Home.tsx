@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, FileText, Network, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowRight, FileText, FolderOpen, Network, Share, X, ShieldCheck, Sparkles } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import { listMaps, onMapsChanged, type MapDoc } from '@/services/storage'
 import { PDF_TOOLS } from '@/components/pdf/tools'
+import { isIos, isStandalone } from '@/services/pwa'
+import { prefs } from '@/services/storage'
 
 export default function Home() {
   const { t, lang, dir } = useI18n()
@@ -12,10 +14,18 @@ export default function Home() {
     load()
     return onMapsChanged(load)
   }, [])
+  const [iosHint, setIosHint] = useState(() => isIos() && !isStandalone() && prefs.get('iosHint') !== '0')
   const Arrow = () => <ArrowRight size={16} className={dir === 'rtl' ? 'rotate-180' : ''} />
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-14">
+      {iosHint && (
+        <div className="card mb-6 flex items-start gap-3 p-4 text-sm">
+          <Share size={18} className="mt-0.5 shrink-0 text-brand-500" />
+          <p className="flex-1">{t('pwa.ios')}</p>
+          <button className="btn-icon btn-ghost h-7 w-7" title={t('common.close')} onClick={() => { setIosHint(false); prefs.set('iosHint', '0') }}><X size={15} /></button>
+        </div>
+      )}
       <section className="text-center">
         <span className="chip mb-4"><Sparkles size={13} className="text-brand-500" />{t('app.tagline')}</span>
         <h1 className="mx-auto max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl">{t('home.hero.title')}</h1>
@@ -23,6 +33,7 @@ export default function Home() {
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <a href="#/mindmap" className="btn-primary px-5 py-2.5"><Network size={18} />{t('home.cta.map')}</a>
           <a href="#/pdf" className="btn-outline px-5 py-2.5"><FileText size={18} />{t('home.cta.pdf')}</a>
+          <a href="#/files" className="btn-outline px-5 py-2.5"><FolderOpen size={18} />{t('nav.files')}</a>
         </div>
       </section>
 
